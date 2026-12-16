@@ -302,10 +302,10 @@ void main() {
           );
           return http.Response(
             jsonEncode({
-              'id': 99,
+              'enrollmentId': 99,
               'groupTrainingId': 22,
               'memberProfileId': 4,
-              'status': 'Active',
+              'status': 'Enrolled',
               'enrolledAt': '2030-01-01T10:00:00Z',
             }),
             status,
@@ -318,7 +318,7 @@ void main() {
         expect(result.id, 99);
         expect(result.groupTrainingId, 22);
         expect(result.memberProfileId, 4);
-        expect(result.status, 'Active');
+        expect(result.status, 'Enrolled');
         expect(result.enrolledAt, DateTime.utc(2030, 1, 1, 10));
       },
     );
@@ -328,7 +328,7 @@ void main() {
     test('enrollment $code preserves business rejection feedback', () async {
       final api = apiFor(
         (_) async => http.Response(
-          jsonEncode({'message': 'Existing business rejection.'}),
+          jsonEncode({'message': '  Existing business rejection.  '}),
           code,
         ),
       );
@@ -338,12 +338,33 @@ void main() {
           isA<CenterApiException>().having(
             (e) => e.message,
             'message',
-            'Group training enrollment was rejected.',
+            'Existing business rejection.',
           ),
         ),
       );
     });
   }
+
+  test('enrollment preserves problem details and safe fallback', () async {
+    const fallback = 'Group training enrollment was rejected.';
+    for (final (body, expected) in [
+      ('{"errors":{"training":["Invalid training."]}}', 'Invalid training.'),
+      ('{"detail":"Unavailable."}', 'Unavailable.'),
+      ('{"title":"Conflict."}', 'Conflict.'),
+      ('{"message":"  "}', fallback),
+      ('{"message":42}', fallback),
+      ('{"exception":"Internal error"}', fallback),
+      ('invalid JSON', fallback),
+    ]) {
+      final api = apiFor((_) async => http.Response(body, 400));
+      await expectLater(
+        api.enrollGroupTraining(centerId: 7, groupTrainingId: 22),
+        throwsA(
+          isA<CenterApiException>().having((e) => e.message, 'message', expected),
+        ),
+      );
+    }
+  });
 
   test(
     'empty recommendations, notifications and group list remain empty',

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ironbook_mobile/models/paged_result.dart';
+import 'package:ironbook_mobile/screens/group_training_details_screen.dart';
 import 'package:ironbook_mobile/screens/group_trainings_screen.dart';
 import 'package:ironbook_mobile/screens/member_notifications_screen.dart';
 import 'package:ironbook_mobile/screens/member_progress_log_screen.dart';
@@ -195,6 +196,42 @@ void main() {
     });
     await tap(tester, 'Next');
     expect(queries.last['status'], 'Approved');
+  });
+
+  testWidgets('duplicate enrollment shows the rejection without retrying', (
+    tester,
+  ) async {
+    const message = 'Member is already enrolled in this group training.';
+    var posts = 0;
+    final api = apiFor((request) async {
+      if (request.method == 'POST') {
+        posts++;
+        return http.Response(jsonEncode({'message': message}), 409);
+      }
+      return http.Response(
+        jsonEncode({
+          ...groupJson,
+          'isEnrolled': false,
+          'enrolledCount': 0,
+          'availableSpots': 10,
+        }),
+        200,
+      );
+    });
+    await showScreen(
+      tester,
+      GroupTrainingDetailsScreen(
+        centerId: 7,
+        centerName: 'Selected center',
+        groupTrainingId: 22,
+        centerApiService: api,
+      ),
+    );
+    await tap(tester, 'Join Training');
+    expect(posts, 1);
+    expect(find.text(message), findsOneWidget);
+    expect(find.text('Enrollment confirmed.'), findsNothing);
+    expect(find.text('You are enrolled in this class.'), findsNothing);
   });
 
   for (final lastPageRemoved in [false, true]) {
@@ -405,13 +442,13 @@ void main() {
             enrolled = true;
             return http.Response(
               jsonEncode({
-                'id': 99,
+                'enrollmentId': 99,
                 'groupTrainingId': 22,
                 'memberProfileId': 4,
-                'status': 'Active',
+                'status': 'Enrolled',
                 'enrolledAt': '2030-01-01T10:00:00Z',
               }),
-              201,
+              200,
             );
           }
           if (request.url.path.endsWith('/22')) {

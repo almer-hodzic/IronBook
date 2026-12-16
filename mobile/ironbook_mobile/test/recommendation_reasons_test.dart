@@ -254,13 +254,13 @@ void main() {
           enrollments++;
           return http.Response(
             jsonEncode({
-              'id': 5,
+              'enrollmentId': 5,
               'groupTrainingId': 22,
               'memberProfileId': 6,
               'status': 'Enrolled',
               'enrolledAt': '2030-01-01T10:00:00Z',
             }),
-            201,
+            200,
           );
         default:
           throw StateError('Unexpected request: ${request.url}');

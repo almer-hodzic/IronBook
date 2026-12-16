@@ -77,7 +77,7 @@ class GroupTrainingEnrollment {
 
   factory GroupTrainingEnrollment.fromJson(Map<String, dynamic> json) {
     return GroupTrainingEnrollment(
-      id: _readInt(json, 'id'),
+      id: _readInt(json, 'enrollmentId'),
       groupTrainingId: _readInt(json, 'groupTrainingId'),
       memberProfileId: _readInt(json, 'memberProfileId'),
       status: _readString(json, 'status'),

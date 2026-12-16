@@ -537,6 +537,7 @@ class CenterApiService {
         _readProblemMessage(
           response.body,
           'Group training enrollment was rejected.',
+          includeMessage: true,
         ),
       );
     }
@@ -994,7 +995,11 @@ class CenterApiService {
     throw const CenterApiException('API returned an unexpected JSON shape.');
   }
 
-  String _readProblemMessage(String body, String fallback) {
+  String _readProblemMessage(
+    String body,
+    String fallback, {
+    bool includeMessage = false,
+  }) {
     try {
       final decoded = _decodeJson(body);
       if (decoded is! Map<String, dynamic>) {
@@ -1021,6 +1026,11 @@ class CenterApiService {
       final title = decoded['title'];
       if (title is String && title.trim().isNotEmpty) {
         return title.trim();
+      }
+
+      final message = decoded['message'];
+      if (includeMessage && message is String && message.trim().isNotEmpty) {
+        return message.trim();
       }
     } on CenterApiException {
       return fallback;
