@@ -21,11 +21,36 @@ class AuthGate extends StatefulWidget {
   State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends State<AuthGate> {
+class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
+  bool _authenticated = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_sessionChanged);
     widget.controller.restore();
+  }
+
+  void _sessionChanged() {
+    final wasAuthenticated = _authenticated;
+    _authenticated = widget.controller.isAuthenticated;
+    if (wasAuthenticated && !_authenticated) {
+      // Trainer details and modal dialogs can sit above the gate's home route.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.controller.checkExpiry();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_sessionChanged);
+    super.dispose();
   }
 
   @override

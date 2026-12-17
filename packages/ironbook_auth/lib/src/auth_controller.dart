@@ -8,10 +8,13 @@ import 'auth_session.dart';
 
 /// Coordinates UI transitions; persistence and HTTP remain in the 7A services.
 class AuthController extends ChangeNotifier {
-  AuthController(this._api);
+  AuthController(this._api) {
+    _api.sessions.addListener(_credentialsLost);
+  }
 
   final AuthApiService _api;
   AuthSession? _session;
+  Timer? _expiryTimer;
   bool _busy = false;
   bool _restoring = true;
   bool _restoreFailed = false;
@@ -25,6 +28,34 @@ class AuthController extends ChangeNotifier {
   bool get restoreFailed => _restoreFailed;
   String? get errorMessage => _error;
 
+  // Recompute against the store's clock when the app resumes or a timer fires.
+  void checkExpiry() {
+    _expiryTimer?.cancel();
+    final current = _session;
+    if (current == null || _disposed) return;
+    final remaining = _api.sessions.remaining(current);
+    if (remaining <= Duration.zero) {
+      // Even if secure storage cannot be cleaned up, this session has expired.
+      _api.sessions.clear().ignore();
+      _credentialsLost();
+      return;
+    }
+    _expiryTimer = Timer(remaining, () {
+      if (identical(current, _session)) checkExpiry();
+    });
+  }
+
+  void _credentialsLost() {
+    final current = _session;
+    if (current == null || _disposed) return;
+    _expiryTimer?.cancel();
+    _session = null;
+    _error = _api.sessions.remaining(current) <= Duration.zero
+        ? 'Your session has expired. Please log in again.'
+        : 'Please log in to continue.';
+    _notify();
+  }
+
   Future<void> restore() async {
     if (_busy) return;
     _busy = true;
@@ -34,6 +65,7 @@ class AuthController extends ChangeNotifier {
     _notify();
     try {
       _session = await _api.sessions.load();
+      checkExpiry();
     } catch (_) {
       _restoreFailed = true;
       _error = 'Unable to restore your session. Please try again.';
@@ -54,7 +86,8 @@ class AuthController extends ChangeNotifier {
         username: username.trim(),
         password: password,
       );
-      return true;
+      checkExpiry();
+      return isAuthenticated;
     } catch (error) {
       _error = switch (error) {
         AuthApiException(statusCode: 401) => 'Invalid username or password.',
@@ -81,6 +114,7 @@ class AuthController extends ChangeNotifier {
     try {
       await _api.logout();
       _session = null;
+      _error = null;
     } catch (_) {
       _error = 'Unable to log out. Please try again.';
     } finally {
@@ -96,6 +130,8 @@ class AuthController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _expiryTimer?.cancel();
+    _api.sessions.removeListener(_credentialsLost);
     super.dispose();
   }
 }

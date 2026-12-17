@@ -49,22 +49,24 @@ class AuthApiService {
   }
 
   Future<void> logout() async {
+    final generation = sessions.generation;
     final token = await sessions.getAccessToken();
     if (token == null) {
-      await sessions.clear();
+      await sessions.clear(ifGeneration: generation);
       return;
     }
     final response = await _post('/api/auth/logout', token: token);
     if (response.statusCode != 204 && response.statusCode != 401) {
       throw _failure(response);
     }
-    await sessions.clear();
+    await sessions.clear(ifGeneration: generation);
   }
 
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
+    final generation = sessions.generation;
     final token = await sessions.getAccessToken();
     if (token == null) throw const AuthApiException(401);
     final response = await _post(
@@ -72,9 +74,11 @@ class AuthApiService {
       token: token,
       body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
-    if (response.statusCode == 401) await sessions.clear();
+    if (response.statusCode == 401) {
+      await sessions.clear(ifGeneration: generation);
+    }
     if (response.statusCode != 204) throw _failure(response);
-    await sessions.clear();
+    await sessions.clear(ifGeneration: generation);
   }
 
   Future<http.Response> _post(

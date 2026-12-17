@@ -62,6 +62,9 @@ class _GroupTrainingsScreenState extends State<GroupTrainingsScreen> {
         pageNumber: number,
       ),
     );
+    // A local credential failure can precede the lazy FutureBuilder subscription.
+    // Keep the same future for its error state and explicit Retry action.
+    _trainingsFuture.ignore();
   }
 
   void _retry() {

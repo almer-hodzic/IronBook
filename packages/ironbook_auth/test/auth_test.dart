@@ -256,6 +256,30 @@ void main() {
     },
   );
 
+  for (final operation in ['logout', 'change password']) {
+    test('old $operation 401 cannot clear a newer session', () async {
+      await seed();
+      final newer = AuthSession.fromJson({
+        ...sessionJson(),
+        'accessToken': 'new-fixture-token',
+      });
+      final service = api((_) async {
+        // A second login completed while this request was in flight.
+        await store.save(newer);
+        return http.Response('', 401);
+      });
+      if (operation == 'logout') {
+        await service.logout();
+      } else {
+        await expectLater(
+          service.changePassword(currentPassword: 'old', newPassword: 'new'),
+          throwsA(isA<AuthApiException>()),
+        );
+      }
+      expect(await store.getAccessToken(), newer.accessToken);
+    });
+  }
+
   test('change password without session makes no request', () async {
     await expectLater(
       api((_) async => throw StateError('Unexpected request'))
