@@ -6,11 +6,12 @@ import '../services/member_notification_poller.dart';
 import '../theme/ironbook_mobile_colors.dart';
 import '../widgets/ironbook_mobile_components.dart';
 import 'center_details_screen.dart';
+import 'group_trainings_screen.dart';
 import 'member_profile_screen.dart';
 import 'member_progress_log_screen.dart';
 import 'member_notifications_screen.dart';
 import 'my_trainings_screen.dart';
-import 'trainer_dashboard_screen.dart';
+import 'trainers_screen.dart';
 import 'training_preferences_screen.dart';
 
 class CenterListScreen extends StatefulWidget {
@@ -27,7 +28,81 @@ class CenterListScreen extends StatefulWidget {
   State<CenterListScreen> createState() => _CenterListScreenState();
 }
 
+// One stack for the entire Member session. Home stays mounted across tab changes.
 class _CenterListScreenState extends State<CenterListScreen> {
+  final _navigator = GlobalKey<NavigatorState>();
+  FitnessCenter? _selected;
+
+  void _open(MemberTab tab) {
+    final navigator = _navigator.currentState!;
+    final center = _selected;
+    if (tab == MemberTab.home ||
+        (center == null &&
+            (tab == MemberTab.classes || tab == MemberTab.trainers))) {
+      navigator.popUntil((route) => route.isFirst);
+      if (tab != MemberTab.home) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Please select a center first.')),
+          );
+      }
+      return;
+    }
+
+    final api = widget.centerApiService;
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => switch (tab) {
+          MemberTab.classes => GroupTrainingsScreen(
+            centerId: center!.id,
+            centerName: center.name,
+            centerApiService: api,
+          ),
+          MemberTab.trainers => TrainersScreen(
+            centerId: center!.id,
+            centerName: center.name,
+            centerApiService: api,
+          ),
+          MemberTab.myTrainings => MyTrainingsScreen(centerApiService: api),
+          MemberTab.profile => MemberProfileScreen(centerApiService: api),
+          MemberTab.home => throw StateError('Home is the root route'),
+        },
+      ),
+      (route) => route.isFirst,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => MemberNavigation(
+    selectedCenterId: _selected?.id,
+    onSelectCenter: (center) => setState(() => _selected = center),
+    onTab: _open,
+    child: NavigatorPopHandler<Object?>(
+      onPopWithResult: (_) => _navigator.currentState!.maybePop(),
+      child: Navigator(
+        key: _navigator,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) => _CenterListBody(
+            centerApiService: widget.centerApiService,
+            logoutAction: widget.logoutAction,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _CenterListBody extends StatefulWidget {
+  const _CenterListBody({required this.centerApiService, this.logoutAction});
+  final CenterApiService centerApiService;
+  final Widget? logoutAction;
+
+  @override
+  State<_CenterListBody> createState() => _CenterListBodyState();
+}
+
+class _CenterListBodyState extends State<_CenterListBody> {
   late Future<List<FitnessCenter>> _centersFuture;
   late final MemberNotificationPoller _notificationPoller;
   Future<void>? _unreadRequest;
@@ -35,7 +110,6 @@ class _CenterListScreenState extends State<CenterListScreen> {
   bool _refreshUnreadAgain = false;
   bool _notificationsOpen = false;
   final _searchController = TextEditingController();
-  int? _selectedCenterId;
   String _searchQuery = '';
 
   @override
@@ -92,9 +166,7 @@ class _CenterListScreenState extends State<CenterListScreen> {
   }
 
   Future<void> _openCenter(FitnessCenter center) async {
-    setState(() {
-      _selectedCenterId = center.id;
-    });
+    MemberNavigation.of(context).onSelectCenter(center);
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -103,15 +175,6 @@ class _CenterListScreenState extends State<CenterListScreen> {
           initialName: center.name,
           centerApiService: widget.centerApiService,
         ),
-      ),
-    );
-  }
-
-  void _openTrainerDashboard() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            TrainerDashboardScreen(centerApiService: widget.centerApiService),
       ),
     );
   }
@@ -149,10 +212,7 @@ class _CenterListScreenState extends State<CenterListScreen> {
   @override
   Widget build(BuildContext context) {
     return IronBookMobileShell(
-      bottomNav: IronBookBottomNav(
-        onDashboardTap: _openTrainerDashboard,
-        onProfileTap: _openProfile,
-      ),
+      bottomNav: const IronBookBottomNav(tabRoot: true),
       children: [
         IronBookMobileHeader(
           title: 'Choose Your Center',
@@ -249,7 +309,7 @@ class _CenterListScreenState extends State<CenterListScreen> {
             return _CentersSection(
               centers: filteredCenters,
               totalCount: centers.length,
-              selectedCenterId: _selectedCenterId,
+              selectedCenterId: MemberNavigation.of(context).selectedCenterId,
               onSelect: _openCenter,
               onClearSearch: () {
                 _searchController.clear();

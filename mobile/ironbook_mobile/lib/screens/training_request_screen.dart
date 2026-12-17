@@ -133,12 +133,15 @@ class _TrainingRequestScreenState extends State<TrainingRequestScreen> {
   @override
   Widget build(BuildContext context) {
     return IronBookMobileShell(
-      bottomNav: const IronBookBottomNav(activeLabel: 'Trainers'),
+      bottomNav: IronBookBottomNav(
+        enabled: !_isSubmitting,
+        activeLabel: 'Trainers',
+      ),
       children: [
         IronBookMobileHeader(
           title: 'Training Request',
           subtitle: '${widget.trainer.fullName} at ${widget.centerName}.',
-          onBack: () => Navigator.of(context).pop(_submittedRequest != null),
+          onBack: () => Navigator.of(context).maybePop(_submittedRequest != null),
           trailing: const IronBookTag(label: 'Slot Setup'),
         ),
         _SummaryCard(trainer: widget.trainer, centerName: widget.centerName),

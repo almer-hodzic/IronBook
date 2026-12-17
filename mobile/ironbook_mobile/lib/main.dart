@@ -40,6 +40,7 @@ class _IronBookMobileAppState extends State<IronBookMobileApp> {
         CenterApiService(accessTokenProvider: _api.sessions);
     _roots = {
       AuthRoles.member: (_) => CenterListScreen(
+        key: ObjectKey(_auth.session),
         centerApiService: centers,
         logoutAction: AuthLogoutButton(controller: _auth),
       ),

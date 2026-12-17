@@ -81,7 +81,10 @@ class _GroupTrainingDetailsScreenState
   @override
   Widget build(BuildContext context) {
     return IronBookMobileShell(
-      bottomNav: const IronBookBottomNav(activeLabel: 'Classes'),
+      bottomNav: IronBookBottomNav(
+        activeLabel: 'Classes',
+        enabled: !_isEnrolling,
+      ),
       children: [
         FutureBuilder<GroupTraining>(
           future: _trainingFuture,
@@ -187,7 +190,7 @@ class _DetailsScaffold extends StatelessWidget {
         IronBookMobileHeader(
           title: title,
           subtitle: subtitle,
-          onBack: () => Navigator.of(context).pop(),
+          onBack: () => Navigator.of(context).maybePop(),
           trailing: const IronBookTag(label: 'Class Details'),
         ),
         const SizedBox(height: 10),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/center.dart';
 import '../theme/ironbook_mobile_colors.dart';
 
 enum IronBookTagVariant { neutral, accent, success, warning, danger }
@@ -45,33 +46,32 @@ class IronBookMobileShell extends StatelessWidget {
               ),
             ),
             SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                      children: _withSpacing(children),
-                    ),
-                  ),
-                  if (bottomNav != null)
-                    DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: Color(0xE6FFFFFF),
-                        border: Border(
-                          top: BorderSide(color: IronBookMobileColors.slate200),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                        child: bottomNav,
-                      ),
-                    ),
-                ],
+              bottom: bottomNav == null,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: _withSpacing(children),
               ),
             ),
           ],
         ),
       ),
+      bottomNavigationBar: bottomNav == null
+          ? null
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0xE6FFFFFF),
+                border: Border(
+                  top: BorderSide(color: IronBookMobileColors.slate200),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: bottomNav,
+                ),
+              ),
+            ),
     );
   }
 
@@ -309,27 +309,64 @@ class IronBookMobileButton extends StatelessWidget {
   }
 }
 
+enum MemberTab { home, classes, trainers, myTrainings, profile }
+
+class MemberNavigation extends InheritedWidget {
+  const MemberNavigation({
+    super.key,
+    required this.selectedCenterId,
+    required this.onSelectCenter,
+    required this.onTab,
+    required super.child,
+  });
+
+  final int? selectedCenterId;
+  final ValueChanged<FitnessCenter> onSelectCenter;
+  final ValueChanged<MemberTab> onTab;
+
+  static MemberNavigation? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MemberNavigation>();
+
+  static MemberNavigation of(BuildContext context) => maybeOf(context)!;
+
+  @override
+  bool updateShouldNotify(MemberNavigation oldWidget) =>
+      selectedCenterId != oldWidget.selectedCenterId;
+}
+
 class IronBookBottomNav extends StatelessWidget {
   const IronBookBottomNav({
     super.key,
     this.activeLabel = 'Home',
-    this.onDashboardTap,
-    this.onProfileTap,
+    this.tabRoot = false,
+    this.enabled = true,
   });
 
   final String activeLabel;
-  final VoidCallback? onDashboardTap;
-  final VoidCallback? onProfileTap;
+  final bool tabRoot;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final member = MemberNavigation.maybeOf(context);
+    VoidCallback? action(MemberTab tab, String label) {
+      if (!enabled || member == null || (tabRoot && label == activeLabel)) {
+        return null;
+      }
+      return () {
+        if (ModalRoute.of(context)?.isCurrent == true) member.onTab(tab);
+      };
+    }
+
+    final trainingLabel = member == null ? 'Dashboard' : 'My Trainings';
+    final bar = Row(
       children: [
         Expanded(
           child: _BottomNavItem(
             icon: Icons.home_outlined,
             label: 'Home',
             active: activeLabel == 'Home',
+            onTap: action(MemberTab.home, 'Home'),
           ),
         ),
         Expanded(
@@ -337,6 +374,7 @@ class IronBookBottomNav extends StatelessWidget {
             icon: Icons.fitness_center,
             label: 'Classes',
             active: activeLabel == 'Classes',
+            onTap: action(MemberTab.classes, 'Classes'),
           ),
         ),
         Expanded(
@@ -344,14 +382,17 @@ class IronBookBottomNav extends StatelessWidget {
             icon: Icons.groups_outlined,
             label: 'Trainers',
             active: activeLabel == 'Trainers',
+            onTap: action(MemberTab.trainers, 'Trainers'),
           ),
         ),
         Expanded(
           child: _BottomNavItem(
-            icon: Icons.assignment_turned_in_outlined,
-            label: 'Dashboard',
-            active: activeLabel == 'Dashboard',
-            onTap: onDashboardTap,
+            icon: member == null
+                ? Icons.assignment_turned_in_outlined
+                : Icons.event_note_outlined,
+            label: trainingLabel,
+            active: activeLabel == trainingLabel,
+            onTap: action(MemberTab.myTrainings, trainingLabel),
           ),
         ),
         Expanded(
@@ -359,11 +400,12 @@ class IronBookBottomNav extends StatelessWidget {
             icon: Icons.person_outline,
             label: 'Profile',
             active: activeLabel == 'Profile',
-            onTap: onProfileTap,
+            onTap: action(MemberTab.profile, 'Profile'),
           ),
         ),
       ],
     );
+    return PopScope(canPop: enabled, child: bar);
   }
 }
 
@@ -402,13 +444,15 @@ class _BottomNavItem extends StatelessWidget {
               color: active ? Colors.white : IronBookMobileColors.slate500,
             ),
             const SizedBox(height: 3),
-            Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: active ? Colors.white : IronBookMobileColors.slate500,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: active ? Colors.white : IronBookMobileColors.slate500,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

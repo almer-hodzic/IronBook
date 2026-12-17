@@ -162,6 +162,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   Widget build(BuildContext context) {
     final profile = _profile;
     return IronBookMobileShell(
+      bottomNav: IronBookBottomNav(
+        activeLabel: 'Profile',
+        tabRoot: true,
+        enabled: !_saving,
+      ),
       children: [
         IronBookMobileHeader(
           title: 'Member Profile',

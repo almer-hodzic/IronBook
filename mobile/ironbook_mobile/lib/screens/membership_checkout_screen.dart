@@ -150,12 +150,12 @@ class _MembershipCheckoutScreenState extends State<MembershipCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return IronBookMobileShell(
-      bottomNav: const IronBookBottomNav(),
+      bottomNav: IronBookBottomNav(enabled: !_isSubmitting),
       children: [
         IronBookMobileHeader(
           title: 'Review & Payment',
           subtitle: widget.centerName,
-          onBack: () => Navigator.of(context).pop(),
+          onBack: () => Navigator.of(context).maybePop(),
           trailing: const IronBookTag(label: 'Checkout'),
         ),
         _SummarySection(plan: widget.plan, centerName: widget.centerName),

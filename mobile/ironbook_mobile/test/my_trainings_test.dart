@@ -12,6 +12,7 @@ import 'package:ironbook_mobile/screens/center_list_screen.dart';
 import 'package:ironbook_mobile/screens/my_trainings_screen.dart';
 import 'package:ironbook_mobile/services/center_api_service.dart';
 import 'package:ironbook_mobile/theme/ironbook_mobile_theme.dart';
+import 'package:ironbook_mobile/widgets/ironbook_mobile_components.dart';
 
 Map<String, Object?> training({int id = 1, String status = 'Pending'}) => {
   'id': id,
@@ -278,7 +279,7 @@ void main() {
       CenterListScreen(centerApiService: apiFor(client)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My Trainings'));
+    await tester.tap(find.widgetWithText(IronBookMobileButton, 'My Trainings'));
     await tester.pumpAndSettle();
     expect(find.byType(MyTrainingsScreen), findsOneWidget);
     expect(paths, contains('/api/member/my-trainings'));

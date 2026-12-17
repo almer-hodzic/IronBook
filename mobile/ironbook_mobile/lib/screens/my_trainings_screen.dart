@@ -140,11 +140,16 @@ class _MyTrainingsScreenState extends State<MyTrainingsScreen> {
 
   @override
   Widget build(BuildContext context) => IronBookMobileShell(
+    bottomNav: IronBookBottomNav(
+      activeLabel: 'My Trainings',
+      tabRoot: true,
+      enabled: !_confirming && _cancellingId == null,
+    ),
     children: [
       IronBookMobileHeader(
         title: 'My Trainings',
         subtitle: 'Your requests across Iron Core Fitness centers.',
-        onBack: () => Navigator.of(context).pop(),
+        onBack: () => Navigator.of(context).maybePop(),
       ),
       IronBookMobileSection(
         child: Column(

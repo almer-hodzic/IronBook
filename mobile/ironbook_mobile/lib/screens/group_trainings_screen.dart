@@ -88,7 +88,7 @@ class _GroupTrainingsScreenState extends State<GroupTrainingsScreen> {
   @override
   Widget build(BuildContext context) {
     return IronBookMobileShell(
-      bottomNav: const IronBookBottomNav(activeLabel: 'Classes'),
+      bottomNav: const IronBookBottomNav(activeLabel: 'Classes', tabRoot: true),
       children: [
         IronBookMobileHeader(
           title: 'Group Trainings',
